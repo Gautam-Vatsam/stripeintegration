@@ -1,0 +1,10 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "PaymentApi__BaseUrl": "http://localhost:5000",
+    "PaymentApi__InternalToken": "REPLACE_WITH_SAME_LONG_RANDOM_TOKEN_AS_API",
+    "Azure__KeyVault__VaultUri": ""
+  }
+}

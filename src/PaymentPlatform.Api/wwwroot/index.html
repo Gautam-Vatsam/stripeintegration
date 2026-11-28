@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stripe Test Payment Demo</title><script src="https://js.stripe.com/v3/"></script>
+<style>
+body{font:16px system-ui,sans-serif;background:#f4f6fb;color:#172033;margin:0;padding:32px}
+main{max-width:620px;margin:5vh auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 12px 40px #17203312}
+label{display:block;margin:14px 0 6px;font-weight:600}input,button{font:inherit;padding:12px;border:1px solid #ccd2df;border-radius:8px;width:100%;box-sizing:border-box}
+button{background:#293c8e;color:white;border:0;margin-top:14px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+#payment-element{margin:20px 0}.muted{color:#596579;font-size:14px}.notice{background:#fff4d8;padding:12px;border-radius:8px}.status{margin-top:16px;white-space:pre-wrap}
+</style></head>
+<body><main>
+<h1>Stripe Test Payment Demo</h1>
+<p class="notice"><strong>Test environment only.</strong> Use Stripe test card numbers. No real payment will be taken.</p>
+<label for="amount">Amount (GBP)</label><input id="amount" type="number" min="0.50" step="0.01" value="10.00">
+<label for="email">Receipt email (optional)</label><input id="email" type="email" placeholder="demo@example.com">
+<button id="prepare">Prepare test payment</button><div id="payment-element"></div>
+<button id="pay" hidden>Confirm test payment</button>
+<p class="muted">Card details are collected by Stripe Elements and are never sent to this demo API.</p>
+<div id="status" class="status" role="status"></div>
+</main>
+<script>
+let stripe, elements;
+const statusBox=document.getElementById('status');
+const prepareButton=document.getElementById('prepare');
+const payButton=document.getElementById('pay');
+prepareButton.addEventListener('click',async()=>{
+ statusBox.textContent='';payButton.hidden=true;
+ const amount=Math.round(Number(document.getElementById('amount').value)*100);
+ const email=document.getElementById('email').value||null;
+ if(!Number.isInteger(amount)||amount<=0){statusBox.textContent='Enter a valid amount.';return;}
+ try{
+  prepareButton.disabled=true;
+  const cfgResponse=await fetch('/api/config/public');const cfg=await cfgResponse.json();
+  if(!cfgResponse.ok)throw new Error(cfg.detail||'Unable to load Stripe configuration.');
+  stripe=Stripe(cfg.publishableKey);
+  const response=await fetch('/api/payments',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({amount,currency:'gbp',description:'Portfolio test payment',receiptEmail:email})});
+  const payment=await response.json();
+  if(!response.ok)throw new Error(payment.detail||payment.error||'Could not create payment intent.');
+  elements=stripe.elements({clientSecret:payment.clientSecret});
+  elements.create('payment').mount('#payment-element');
+  payButton.hidden=false;statusBox.textContent='Payment form ready. Complete it using a Stripe test card.';
+ }catch(error){statusBox.textContent=error.message;}finally{prepareButton.disabled=false;}
+});
+payButton.addEventListener('click',async()=>{
+ try{
+  payButton.disabled=true;
+  const result=await stripe.confirmPayment({elements,confirmParams:{return_url:location.origin+'/?payment=complete'},redirect:'if_required'});
+  if(result.error)throw new Error(result.error.message);
+  statusBox.textContent='Stripe status: '+(result.paymentIntent?.status||'confirmation submitted')+'. The webhook updates payment history.';
+ }catch(error){statusBox.textContent=error.message;}finally{payButton.disabled=false;}
+});
+if(new URLSearchParams(location.search).get('payment')==='complete')statusBox.textContent='Returned from Stripe. Check payment history or the Stripe test dashboard for final status.';
+</script></body></html>
