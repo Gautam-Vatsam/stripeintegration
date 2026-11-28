@@ -108,7 +108,7 @@ public sealed class StripeWebhookProcessor(
         if (payment is null)
         {
             // A webhook can arrive before the API request has saved its local row.
-            db.Payments.Add(new PaymentRecord
+            db.Payments.Add(new PaymentPlatform.Api.Models.PaymentRecord
             {
                 StripePaymentIntentId = intent.Id,
                 Amount = intent.Amount,
