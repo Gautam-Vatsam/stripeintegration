@@ -66,9 +66,9 @@ static void LoadDotEnv()
     while (directory is not null)
     {
         var path = Path.Combine(directory.FullName, ".env");
-        if (File.Exists(path))
+        if (System.IO.File.Exists(path))
         {
-            foreach (var raw in File.ReadAllLines(path))
+            foreach (var raw in System.IO.File.ReadAllLines(path))
             {
                 var line = raw.Trim();
                 if (line.Length == 0 || line.StartsWith('#')) continue;
