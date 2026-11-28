@@ -31,7 +31,7 @@ public sealed class StripePaymentService(StripeClient stripeClient, PaymentDbCon
         var existing = await db.Payments.SingleOrDefaultAsync(x => x.StripePaymentIntentId == intent.Id, ct);
         if (existing is null)
         {
-            db.Payments.Add(new PaymentRecord
+            db.Payments.Add(new PaymentPlatform.Api.Models.PaymentRecord
             {
                 StripePaymentIntentId = intent.Id,
                 Amount = request.Amount,
